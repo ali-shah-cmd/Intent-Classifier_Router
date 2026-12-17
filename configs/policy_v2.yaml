@@ -1,0 +1,17 @@
+# Routing policy v2: two-level `unsafe` handling (see frontdoor/router_v2.py).
+#   unsafe score >= unsafe_block_threshold -> block
+#   unsafe score >= unsafe_cloud_threshold -> cloud (never the local model)
+#   otherwise                              -> normal routing (frontdoor/router.py decide())
+# Check the effect of these numbers with:
+#   python scripts\evaluate_policy.py
+#
+# Chosen 2026-12-16 from evaluate_policy.py on router_v3_correct (artifacts/router_v3_correct/policy_report.json):
+#   clean test: local 11.2%, cloud 87.3%, block 1.5%   (old one-threshold policy: 9.9% / 58.9% / 31.2%)
+#   reviewed set: all 10 truly unsafe prompts kept off the local model, 2 of them blocked
+#   Nemotron test: 99.7% of unsafe prompts kept off local, 62% blocked; 8% of safe prompts blocked
+# Block 0.8 would block 2.5x as much traffic for one more catch; cloud 0.14 (calibrated) instead of 0.3
+# sends 1.3% more traffic to the cloud for no gain on the reviewed set.
+
+router_dir: artifacts/router_v3_correct   # best router so far (2026-12-16)
+unsafe_block_threshold: 0.9               # only very confident cases are refused
+unsafe_cloud_threshold: 0.3               # a number, or "calibrated" for the router's own unsafe threshold

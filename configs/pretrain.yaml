@@ -1,0 +1,30 @@
+# ELECTRA-style pretraining (replaced-token detection) from scratch.
+# Tokens seen = batch_size * grad_accum * max_len * max_steps
+#             = 64 * 1 * 512 * 100000 ~= 3.3B token positions (~1 pass over the 3.2B-token corpus).
+
+tokenizer: artifacts/tokenizer/tokenizer.json
+train_tokens: data/tokens/train.bin
+val_tokens: data/tokens/val.bin
+out_dir: artifacts/pretrain_v2   # run 1 (generator collapsed at ~135k) stays in artifacts/pretrain
+
+batch_size: 64
+grad_accum: 1
+lr: 5.0e-4
+weight_decay: 0.01
+adam_betas: [0.9, 0.999]
+warmup_steps: 10000
+max_steps: 100000        # run 1 used 200000; it was healthiest around 95k
+grad_clip: 1.0
+
+mask_prob: 0.15          # fraction of tokens the generator fills in
+disc_weight: 50.0        # loss = mlm_loss + disc_weight * disc_loss (ELECTRA default)
+collapse_warn_ratio: 1.15  # warn when the generator's eval loss rises above 1.15x its best
+
+precision: auto          # auto | bf16 | fp16 | fp32
+compile: false           # torch.compile (often unsupported on Windows)
+seed: 1234
+
+log_every: 100
+eval_every: 5000
+eval_batches: 50
+save_every: 5000

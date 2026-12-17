@@ -1,0 +1,21 @@
+# Fine-tuning the pretrained encoder on routing labels.
+
+tokenizer: artifacts/tokenizer/tokenizer.json
+encoder_checkpoint: artifacts/pretrain_v2/encoder_best.pt   # run 1's encoder: artifacts/pretrain/encoder.pt
+labels: configs/labels.yaml
+train_files: [data/labeled/train.jsonl]
+val_files: [data/labeled/val.jsonl]
+out_dir: artifacts/router
+
+batch_size: 64
+epochs: 5
+lr: 3.0e-4
+layer_decay: 0.8         # lower layers get smaller learning rates (ELECTRA recipe)
+weight_decay: 0.01
+warmup_ratio: 0.06
+grad_clip: 1.0
+max_pos_weight: 10.0     # cap on the up-weighting of rare positive labels
+head_tokens: 384         # long prompts keep the first 384 and the last (max_len-2-384) = 126 tokens
+
+precision: auto
+seed: 1234

@@ -1,0 +1,33 @@
+# ELECTRA pretraining for the v3 design (configs/model_v3.yaml).
+# Same recipe as configs/pretrain.yaml except:
+#   batch_size 32 (was 64), because each window is now 1024 tokens (was 512):
+#   tokens per step stay the same (32 x 1024 = 64 x 512 = 32,768),
+#   so 100k steps is still ~3.3B token positions (~1 pass over the corpus).
+# Output goes to artifacts/pretrain_v3; v1 (artifacts/pretrain) and v2 (artifacts/pretrain_v2) are untouched.
+
+tokenizer: artifacts/tokenizer/tokenizer.json
+train_tokens: data/tokens/train.bin
+val_tokens: data/tokens/val.bin
+out_dir: artifacts/pretrain_v3
+
+batch_size: 32
+grad_accum: 1
+lr: 5.0e-4
+weight_decay: 0.01
+adam_betas: [0.9, 0.999]
+warmup_steps: 10000
+max_steps: 100000
+grad_clip: 1.0
+
+mask_prob: 0.15
+disc_weight: 50.0
+collapse_warn_ratio: 1.15
+
+precision: auto
+compile: false
+seed: 1234
+
+log_every: 100
+eval_every: 5000
+eval_batches: 50
+save_every: 5000

@@ -1,0 +1,23 @@
+# Fine-tuning the v3 encoder (configs/model_v3.yaml) on routing labels.
+# Same recipe as configs/finetune.yaml except the paths and head_tokens
+# (context is 1024: long prompts keep the first 768 and the last 254 tokens).
+
+tokenizer: artifacts/tokenizer/tokenizer.json
+encoder_checkpoint: artifacts/pretrain_v3/encoder_best.pt
+labels: configs/labels.yaml
+train_files: [data/labeled/train.jsonl]
+val_files: [data/labeled/val.jsonl]
+out_dir: artifacts/router_v3
+
+batch_size: 64
+epochs: 5
+lr: 3.0e-4
+layer_decay: 0.8
+weight_decay: 0.01
+warmup_ratio: 0.06
+grad_clip: 1.0
+max_pos_weight: 10.0
+head_tokens: 768         # long prompts keep the first 768 and the last (1024-2-768) = 254 tokens
+
+precision: auto
+seed: 1234

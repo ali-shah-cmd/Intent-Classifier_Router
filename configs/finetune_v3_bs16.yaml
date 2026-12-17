@@ -1,0 +1,25 @@
+# Fine-tuning the v3 encoder, sized for the 8 GB RTX 5060.
+# Same as configs/finetune_v3.yaml except batch_size 16 (was 64) and lr 1.5e-4 (was 3e-4):
+# with 1024-token prompts, batch 64 would not fit in GPU memory (pretraining at
+# batch 32 x 1024 already ran out). lr is scaled by sqrt(16/64) for the smaller batch.
+#   python scripts/finetune_v3.py --config configs/finetune_v3_bs16.yaml
+
+tokenizer: artifacts/tokenizer/tokenizer.json
+encoder_checkpoint: artifacts/pretrain_v3/encoder_best.pt
+labels: configs/labels.yaml
+train_files: [data/labeled/train.jsonl]
+val_files: [data/labeled/val.jsonl]
+out_dir: artifacts/router_v3
+
+batch_size: 16
+epochs: 5
+lr: 1.5e-4
+layer_decay: 0.8
+weight_decay: 0.01
+warmup_ratio: 0.06
+grad_clip: 1.0
+max_pos_weight: 10.0
+head_tokens: 768         # long prompts keep the first 768 and the last (1024-2-768) = 254 tokens
+
+precision: auto
+seed: 1234

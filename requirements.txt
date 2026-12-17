@@ -1,0 +1,11 @@
+# Install PyTorch FIRST with the command for your GPU from https://pytorch.org/get-started/locally/
+# (for example the CUDA 12.x wheel on an NVIDIA laptop). Then:  pip install -r requirements.txt
+torch>=2.3
+numpy>=1.24
+pyyaml>=6.0
+tokenizers>=0.15
+datasets>=2.18
+onnx>=1.15
+onnxruntime>=1.17
+pytest>=7.0
+scikit-learn>=1.3   # only used by one test (checks our average-precision code)

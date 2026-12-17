@@ -1,0 +1,25 @@
+# Fine-tuning v3 "correct": same as configs/finetune_v3_bs16.yaml (batch 16, lr 1.5e-4,
+# same pretrained encoder artifacts/pretrain_v3/encoder_best.pt) but on the fixed data
+# in data/labeled_v3c (Midjourney template labels fixed, near-duplicate templates capped;
+# see scripts/fix_labels_v3.py). Output: artifacts/router_v3_correct (artifacts/router_v3 is kept).
+#   python scripts/finetune_v3.py --config configs/finetune_v3_correct.yaml
+
+tokenizer: artifacts/tokenizer/tokenizer.json
+encoder_checkpoint: artifacts/pretrain_v3/encoder_best.pt
+labels: configs/labels.yaml
+train_files: [data/labeled_v3c/train.jsonl]
+val_files: [data/labeled_v3c/val.jsonl]
+out_dir: artifacts/router_v3_correct
+
+batch_size: 16
+epochs: 5
+lr: 1.5e-4
+layer_decay: 0.8
+weight_decay: 0.01
+warmup_ratio: 0.06
+grad_clip: 1.0
+max_pos_weight: 10.0
+head_tokens: 768         # long prompts keep the first 768 and the last (1024-2-768) = 254 tokens
+
+precision: auto
+seed: 1234

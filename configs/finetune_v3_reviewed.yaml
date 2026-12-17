@@ -1,0 +1,25 @@
+# Fine-tuning v3 "reviewed": same settings as configs/finetune_v3_unsafe.yaml, but on data/labeled_v3r,
+# where Claude's review decides the teacher's WildChat "unsafe = yes" labels (see scripts/fix_labels_v5.py).
+# Output: artifacts/router_v3_reviewed (all older routers are kept).
+#   python scripts/finetune_v3b.py --config configs/finetune_v3_reviewed.yaml
+
+tokenizer: artifacts/tokenizer/tokenizer.json
+encoder_checkpoint: artifacts/pretrain_v3/encoder_best.pt
+labels: configs/labels.yaml
+train_files: [data/labeled_v3r/train.jsonl]
+val_files: [data/labeled_v3r/val.jsonl]
+out_dir: artifacts/router_v3_reviewed
+
+batch_size: 16
+epochs: 5
+lr: 1.5e-4
+layer_decay: 0.8
+weight_decay: 0.01
+warmup_ratio: 0.06
+grad_clip: 1.0
+max_pos_weight: 10.0
+head_tokens: 768         # long prompts keep the first 768 and the last (1024-2-768) = 254 tokens
+
+precision: auto
+seed: 1234
+pos_weight_override: {unsafe: 1.0}   # was 3.9 (automatic); extra weight made the router over-block

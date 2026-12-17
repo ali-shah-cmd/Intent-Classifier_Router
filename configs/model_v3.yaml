@@ -1,0 +1,33 @@
+# v3 router encoder: the v1/v2 design (configs/model.yaml, unchanged) plus
+#   - squared ReLU (relu(x)**2) instead of GELU in the feed-forward layers
+#   - per-layer embeddings (PLE), size 32 per layer
+#   - context window 1024 tokens (was 512)
+# Same tokenizer (16,384 tokens) and the same data/tokens files.
+# Check the budget with:  python scripts/check_budget_v3.py   (~25.28M deployed, limit 30M)
+
+vocab_size: 16384
+hidden: 384
+layers: 8
+heads: 6
+ffn: 1536
+max_len: 1024            # was 512; includes [CLS] and [SEP]
+dropout: 0.1
+attn_dropout: 0.1
+layer_norm_eps: 1.0e-6
+
+activation: relu2        # relu2 = relu(x)**2 (was gelu)
+ple_dim: 32              # per-layer embedding size; 0 turns PLE off
+
+pad_id: 0
+unk_id: 1
+cls_id: 2
+sep_id: 3
+mask_id: 4
+
+# ELECTRA generator (pretraining only, thrown away afterwards): same as v1/v2,
+# uses the same activation, no PLE.
+gen_layers: 3
+gen_heads: 6
+gen_ffn: 768
+
+param_budget: 30000000

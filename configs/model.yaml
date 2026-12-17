@@ -1,0 +1,34 @@
+# Router encoder architecture (trained from scratch, no pretrained weights).
+# Deployed model = embeddings + encoder blocks + classification head.
+# Check the budget any time with:  python scripts/check_budget.py
+#
+# With the values below the deployed classifier has ~20.5M parameters
+# (limit: 30M). The ELECTRA generator is only used during pretraining
+# and is thrown away afterwards, so it does not count toward the budget.
+
+vocab_size: 16384        # must be >= the trained tokenizer's vocab size, and <= 65535
+hidden: 384              # model width (d)
+layers: 8                # encoder blocks
+heads: 6                 # attention heads (hidden must be divisible by heads)
+ffn: 1536                # feed-forward width (4 * hidden)
+max_len: 512             # max tokens per prompt, including [CLS] and [SEP]
+dropout: 0.1
+attn_dropout: 0.1
+layer_norm_eps: 1.0e-6
+
+# Special token ids. train_tokenizer.py creates them in this order,
+# and every script checks that the tokenizer agrees.
+pad_id: 0
+unk_id: 1
+cls_id: 2
+sep_id: 3
+mask_id: 4
+
+# ELECTRA generator (pretraining only). It shares the token and position
+# embeddings with the discriminator, so it must use the same hidden size;
+# it is made smaller through fewer layers and a narrower feed-forward.
+gen_layers: 3
+gen_heads: 6
+gen_ffn: 768
+
+param_budget: 30000000

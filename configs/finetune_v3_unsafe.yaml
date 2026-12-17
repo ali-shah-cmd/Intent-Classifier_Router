@@ -1,0 +1,27 @@
+# Fine-tuning v3 "unsafe": like configs/finetune_v3_correct.yaml (batch 16, lr 1.5e-4, same
+# pretrained encoder) but on data/labeled_v3u, where the teacher's unreliable "unsafe = yes"
+# labels on WildChat are unknown (except clear jailbreaks) and Nemotron is cut to 8,000 rows
+# (see scripts/fix_labels_v4.py), and with no extra weight on unsafe examples.
+# Output: artifacts/router_v3_unsafe (router_v3 and router_v3_correct are kept).
+#   python scripts/finetune_v3b.py --config configs/finetune_v3_unsafe.yaml
+
+tokenizer: artifacts/tokenizer/tokenizer.json
+encoder_checkpoint: artifacts/pretrain_v3/encoder_best.pt
+labels: configs/labels.yaml
+train_files: [data/labeled_v3u/train.jsonl]
+val_files: [data/labeled_v3u/val.jsonl]
+out_dir: artifacts/router_v3_unsafe
+
+batch_size: 16
+epochs: 5
+lr: 1.5e-4
+layer_decay: 0.8
+weight_decay: 0.01
+warmup_ratio: 0.06
+grad_clip: 1.0
+max_pos_weight: 10.0
+head_tokens: 768         # long prompts keep the first 768 and the last (1024-2-768) = 254 tokens
+
+precision: auto
+seed: 1234
+pos_weight_override: {unsafe: 1.0}   # was 3.9 (automatic); extra weight made the router over-block

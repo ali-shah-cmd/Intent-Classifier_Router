@@ -1,0 +1,54 @@
+# Pretraining corpus (unlabeled text) streamed from the Hugging Face Hub.
+# target_chars is a cap per source; ~4 characters = 1 token for English.
+# Totals below: up to ~12.5B chars = roughly 3B tokens, ~13 GB on disk.
+# Real prompts are ~25-30% of the mix (was ~9%), since the router only ever sees prompts.
+# For a first smoke test run build_corpus.py with --scale 0.001.
+
+output_dir: data/corpus
+docs_per_shard: 100000
+max_doc_chars: 20000          # longer documents are cut (windows are only 510 tokens anyway)
+
+sources:
+  - name: fineweb_edu         # educational web text, ODC-BY
+    hf_path: HuggingFaceFW/fineweb-edu
+    hf_config: sample-10BT
+    split: train
+    kind: text
+    field: text
+    target_chars: 6.0e9
+
+  - name: wikipedia           # CC-BY-SA
+    hf_path: wikimedia/wikipedia
+    hf_config: 20231101.en
+    split: train
+    kind: text
+    field: text
+    target_chars: 1.5e9       # was 3.0e9; half of it moved to real prompts below
+
+  - name: code_python         # GitHub Python files (mixed licenses)
+    hf_path: codeparrot/codeparrot-clean
+    hf_config: null
+    split: train
+    kind: text
+    field: content
+    target_chars: 1.5e9
+
+  # Real user prompts: the closest match to what the router will see.
+  # Only English user turns, exact duplicates removed (across both releases).
+  - name: wildchat_prompts    # 2023-24 ChatGPT prompts incl. toxic ones (useful for `unsafe`), ODC-BY
+    hf_path: allenai/WildChat-1M
+    hf_config: null
+    split: train
+    kind: chat_user_turns     # takes every user turn from the `conversation` list
+    field: conversation
+    language: English         # remove this line to keep every language
+    target_chars: 1.0e9
+
+  - name: wildchat48_prompts  # newer 2024-25 prompts (GPT-4o era), non-toxic subset, ODC-BY
+    hf_path: allenai/WildChat-4.8M
+    hf_config: null
+    split: train
+    kind: chat_user_turns
+    field: conversation
+    language: English
+    target_chars: 2.5e9       # a cap; English unique turns may come in under it

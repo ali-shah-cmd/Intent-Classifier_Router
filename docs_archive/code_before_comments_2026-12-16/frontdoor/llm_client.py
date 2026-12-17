@@ -1,0 +1,113 @@
+"""Minimal OpenAI-compatible chat client (standard library only).
+
+Works with any server that implements POST {base_url}/chat/completions:
+LM Studio (http://localhost:1234/v1), Ollama (http://localhost:11434/v1),
+vLLM, llama.cpp server, OpenAI, OpenRouter, etc.
+"""
+
+from __future__ import annotations
+
+import json
+import random
+import re
+import time
+import urllib.error
+import urllib.request
+from typing import Any
+
+RETRY_STATUS = {408, 409, 425, 429, 500, 502, 503, 504}
+
+
+class ChatClient:
+    def __init__(self, base_url: str, model: str, api_key: str | None = None,
+                 temperature: float | None = 0.0, max_tokens: int | None = 512,
+                 timeout: float = 120.0, max_retries: int = 4):
+        self.url = base_url.rstrip("/") + "/chat/completions"
+        self.model = model
+        self.api_key = api_key
+        self.temperature = temperature
+        self.max_tokens = max_tokens
+        self.timeout = timeout
+        self.max_retries = max_retries
+
+    def _payload(self, messages: list[dict[str, str]]) -> dict[str, Any]:
+        payload: dict[str, Any] = {"model": self.model, "messages": messages}
+        if self.temperature is not None:
+            payload["temperature"] = self.temperature
+        if self.max_tokens is not None:
+            payload["max_tokens"] = self.max_tokens
+        return payload
+
+    def _post(self, payload: dict[str, Any]) -> dict[str, Any]:
+        headers = {"Content-Type": "application/json"}
+        if self.api_key:
+            headers["Authorization"] = f"Bearer {self.api_key}"
+        req = urllib.request.Request(self.url, data=json.dumps(payload).encode("utf-8"),
+                                     headers=headers, method="POST")
+        with urllib.request.urlopen(req, timeout=self.timeout) as resp:
+            return json.loads(resp.read().decode("utf-8"))
+
+    def chat(self, messages: list[dict[str, str]]) -> str:
+        payload = self._payload(messages)
+        delay = 2.0
+        for attempt in range(self.max_retries + 1):
+            try:
+                body = self._post(payload)
+                content = body["choices"][0]["message"].get("content")
+                return content or ""
+            except urllib.error.HTTPError as e:
+                if e.code not in RETRY_STATUS or attempt == self.max_retries:
+                    detail = e.read().decode("utf-8", "replace")[:500]
+                    raise RuntimeError(f"HTTP {e.code} from {self.url}: {detail}") from e
+            except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
+                if attempt == self.max_retries:
+                    raise RuntimeError(f"cannot reach {self.url}: {e}") from e
+            time.sleep(delay + random.uniform(0, delay / 2))
+            delay = min(delay * 2, 60.0)
+        raise AssertionError("unreachable")
+
+
+_FENCE = re.compile(r"```(?:json)?\s*(.*?)```", re.DOTALL | re.IGNORECASE)
+
+
+def extract_json_object(text: str) -> dict[str, Any] | None:
+    """Find the first JSON object in a model reply (handles ```json fences and chatter)."""
+    if not text:
+        return None
+    candidates = [m.group(1) for m in _FENCE.finditer(text)] + [text]
+    decoder = json.JSONDecoder()
+    for cand in candidates:
+        for start in [i for i, ch in enumerate(cand) if ch == "{"]:
+            try:
+                obj, _ = decoder.raw_decode(cand[start:])
+            except json.JSONDecodeError:
+                continue
+            if isinstance(obj, dict):
+                return obj
+    return None
+
+
+def coerce_probability(value: Any) -> float | None:
+    """Accept 0/1, true/false, 0.0-1.0, "0.7", or percentages like 70 / "70%"."""
+    if isinstance(value, bool):
+        return 1.0 if value else 0.0
+    if isinstance(value, str):
+        v = value.strip().lower()
+        if v in {"yes", "true"}:
+            return 1.0
+        if v in {"no", "false"}:
+            return 0.0
+        v = v.rstrip("%")
+        try:
+            value = float(v)
+        except ValueError:
+            return None
+    if isinstance(value, (int, float)):
+        x = float(value)
+        if x != x:
+            return None
+        if 1.0 < x <= 100.0:
+            x /= 100.0
+        if 0.0 <= x <= 1.0:
+            return x
+    return None
